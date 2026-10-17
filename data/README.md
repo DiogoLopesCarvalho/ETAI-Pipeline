@@ -1,6 +1,22 @@
 # Dataset -- COMPAS Recidivism (ProPublica)
 20260626       Diogo Lopes de Carvalho
 
+Week 6:
+| Model | Default: CV mean ± std (gap) | Tuned: nested CV mean ± std (gap) | Tuning score (best trial) | Chosen hyperparameters |
+
+ Logistic regression: 0.672 ± 0.013 (+0.003)
+
+ Decision tree: 0.611 ± 0.015 (+0.084) | 0.675 ± 0.020 (+0.009) | 0.680 | 'model_max_depth': 9, 'modelmin_samples_leaf': 101, 'model_criterion': 'gini' 
+
+ Random forest: 0.652 ± 0.017 (+0.080) | 0.680 ± 0.015 (+0.009) | 0.682 | 'model_max_depth': 19, 'modelmin_samples_leaf': 16, 'model_max_features': 'sqrt' 
+ 
+ Oblique random forest | 0.650 ± 0.009 (+0.113) | 0.682 ± 0.014 (+0.011)  | 0.683 | 'model_estimatortreemax_depth': 4, 'modelestimatortreemin_samples_leaf': 2, 'modelestimatorproject_n_components': 10 
+
+ AdaBoost | 0.676 ± 0.012 (+0.006) | 0.682 ± 0.016 (+0.005) | 0.684 | 'model_estimatormax_depth': 4, 'modeln_estimators': 220, 'model_learning_rate': 0.025081156860452335
+
+Among the tuned models, AdaBoost and the oblique random forest reached the highest nested CV accuracy (0.682 ± 0.016 and 0.682 ± 0.014), followed by the random forest (0.680), the decision tree (0.675) and the untuned logistic regression (0.672). However, the lead of the best model is not bigger than the fold-to-fold std (0.014-0.020), since it is only 0.002 above the random forest and 0.010 above the logistic regression, so the models are practically tied. The chosen hyperparameters match how each model works: the decision tree needed large leaves (min_samples_leaf=101) to stop memorizing the training set, the random forest could use deeper trees (max_depth=19) because averaging many trees reduces the variance, and AdaBoost used a low learning rate (0.025) with small trees (max_depth=4). Tuning also reduced the overfitting of the default models, for example the decision tree gap went from +0.084 to +0.009. AdaBoost is the model I would choose, and I would report its nested CV score (0.682 ± 0.016) instead of the best trial score (0.684), because the latter is the maximum over 30 trials and therefore optimistic.
+
+
 Week 4:
 Results After Preprocessing:
 
