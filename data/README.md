@@ -1,5 +1,27 @@
 # Dataset -- COMPAS Recidivism (ProPublica)
 20260626       Diogo Lopes de Carvalho
+Week 7: Gradient Boosting, HistGradientBoosting and Naive Bayes; 8 metrics from out-of-fold probabilities; ROC-AUC as the selection metric.
+
+Results:
+Selection metric: ROC-AUC · 5-fold stratified CV (same folds for every run) · tuned = nested CV, 30 Optuna trials
+
+| Model | Untuned | Tuned (nested) ± std | Floor |
+|---|---|---|---|
+| Gradient boosting | 0.727 | 0.728 ± 0.014 | 0.500 |
+| HistGradientBoosting | 0.717 | 0.728 ± 0.015 | 0.500 |
+| Oblique random forest | 0.686 | 0.727 ± 0.015 | 0.500 |
+| AdaBoost | 0.723 | 0.727 ± 0.014 | 0.500 |
+| Random forest | 0.683 | 0.726 ± 0.013 | 0.500 |
+| Logistic regression | 0.719 ± 0.014 | — | 0.500 |
+| Decision tree | 0.605 | 0.718 ± 0.015 | 0.500 |
+| Naive Bayes | 0.685 | 0.705 ± 0.012 | 0.500 |
+| Dummy | 0.500 | — | 0.500 |
+
+
+--> Selection metric: I chose ROC-AUC. COMPAS produces a risk score, and its job is to rank defendants so that those who reoffend get higher scores than those who don't. ROC-AUC measures exactly this since it is the probability that a randomly chosen reoffender receives a higher score than a randomly chosen non-reoffender, and it does not depend on any particular cut-off. Accuracy, by contrast, only makes sense once a threshold is fixed (by default 0.5), and that threshold decides the balance between false positives (flagging people who would not reoffend) and false negatives (missing those who would). That balance is a policy decision with ethical consequences, so it should be made deliberately after model selection, not hidden inside it. 
+
+
+
 
 Week 6:
 | Model | Default: CV mean ± std (gap) | Tuned: nested CV mean ± std (gap) | Tuning score (best trial) | Chosen hyperparameters |
