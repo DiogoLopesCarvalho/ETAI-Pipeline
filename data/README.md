@@ -18,7 +18,7 @@ Selection metric: ROC-AUC · 5-fold stratified CV (same folds for every run) · 
 | Dummy | 0.500 | — | 0.500 |
 
 
---> Selection metric: I chose ROC-AUC. COMPAS produces a risk score, and its job is to rank defendants so that those who reoffend get higher scores than those who don't. ROC-AUC measures exactly this since it is the probability that a randomly chosen reoffender receives a higher score than a randomly chosen non-reoffender, and it does not depend on any particular cut-off. Accuracy, by contrast, only makes sense once a threshold is fixed (by default 0.5), and that threshold decides the balance between false positives (flagging people who would not reoffend) and false negatives (missing those who would). That balance is a policy decision with ethical consequences, so it should be made deliberately after model selection, not hidden inside it. 
+--> Selection metric: I chose ROC-AUC. COMPAS produces a risk score, and its job is to rank defendants so that those who reoffend get higher scores than those who don't. ROC-AUC measures exactly this since it is the probability that a randomly chosen reoffender receives a higher score than a randomly chosen non-reoffender, and it does not depend on any particular cut-off. 
 
 
 
