@@ -1,5 +1,20 @@
 # Dataset -- COMPAS Recidivism (ProPublica)
 20260626       Diogo Lopes de Carvalho
+
+Week 8:
+Feature selection: XGBoost, tuned (nested CV, 30 trials), ROC-AUC, same 5 folds. With selection, select__min_votes (1–3) was tuned together with the model.
+
+| Run | Features (final model) | ROC-AUC (nested) |
+|---|---|---|
+| Without selection | 10 | 0.727 ± 0.016 |
+| With VoteSelector (min_votes tuned) | 2 | 0.725 ± 0.013 |
+
+Corrected paired t-test (with − without): mean diff = −0.003, wins 1/5, p = 0.34
+Features kept (min_votes = 3): age, priors_count
+
+Both setups perform about the same. The 0.002 gap is smaller than the variation between folds, and the corrected t-test finds no significant difference (p = 0.34). The final model keeps only age and priors_count, the two features all three voters agreed on. These are the best-known predictors of reoffending in COMPAS, and once the model has them, the other features add very little. The selected min_votes changed across outer folds (2, 1, 2, 1, 2), and 1 and 3 votes tie among the top trials, so how strictly we select hardly matters. We keep selection on: a 2-feature risk score is much easier to explain and audit, and it ranks people as well as the 10-feature model. The only cost is extra training time, since the selector fits three additional models per fold.
+
+
 Week 7: Gradient Boosting, HistGradientBoosting and Naive Bayes; 8 metrics from out-of-fold probabilities; ROC-AUC as the selection metric.
 
 Results:
