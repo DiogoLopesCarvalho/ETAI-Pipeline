@@ -1,6 +1,55 @@
 # Dataset -- COMPAS Recidivism (ProPublica)
 20260626       Diogo Lopes de Carvalho
 
+Week 9:
+Option A: Adult income
+
+Predicts whether a person earns more than 50K USD a year (UCI Adult, 1994 US Census), with the same pipeline as COMPAS: only the config changes.
+
+How to run:
+    python main.py                     # COMPAS, unchanged (uses config.yaml)
+    python main.py config_adult.yaml   # Adult income
+
+Data: `data/adult_train.csv` (6,000 people) and `data/adult_new.csv` (2,000 new people).
+Reports and scoreboard go to `results_adult/`; predictions for the new people go to `predictions_adult_new.csv` (`id`, `probability`, `prediction`; 2,000 rows).
+
+Choices in `config_adult.yaml`
+Sensitive attribute: `sex`. It is never a feature and is used only in the fairness report.
+`race` is not a feature either, because it is also a sensitive attribute and should not drive an income prediction.
+Dropped: `id` (identifier), `fnlwgt` (a census sampling weight, not a characteristic of the person) and `education` (one-to-one with `education_num`, which keeps the order).
+Missingness flag on `workclass`: people with `?` there earn > 50K half as often (12% vs 25%), so being missing carries information that imputation alone would lose.
+Adult's own validity rules:`age` 17–90, `hours_per_week` 1–99, `capital_gain`/`capital_loss` ≥ 0. COMPAS's `age: {min: 18}` would have erased 74 valid 17-year-olds. `capital_gain = 99999` is the census top code, so it is kept.
+The 25 undocumented `v` columns are kept as features, and feature selection decides.
+
+What broke, why, and how is fixed:
+| What broke | Why | Fix |
+|---|---|---|
+| `main.py` could only run COMPAS | the config path was hard-coded | the config is taken as a command-line argument, with `config.yaml` as the default |
+| `?` stayed as a category in `workclass`, `occupation` and `native_country` (no error: silent) | `_canonicalize_categories` only touched the columns listed in `canonical_categories`, which were COMPAS's | placeholder tokens are turned into NaN in **every** text column |
+| `fairness_report` crashed with `KeyError: 'score_text'` | it always compared with COMPAS's own risk score | that comparison only runs if `score_text` exists; the text is now general |
+| COMPAS's validity rules didn't fit | the rules were written for COMPAS | Adult's own rules, in `config_adult.yaml` |
+| No predictions for new data | the pipeline only evaluated | after the final refit, `adult_new.csv` is cleaned (without dropping duplicates), predicted, and saved; rows out = rows in |
+
+The COMPAS run (`python main.py`) gives exactly the same results as before.
+
+### Results (5-fold stratified CV on the development set, 4,800 rows)
+| Run | Model | Tuning | ROC-AUC | Accuracy | F1 |
+|---|---|---|---|---|---|
+| No model (always "≤ 50K") | dummy | - | 0.500 | 0.76 | 0.00 |
+| 20261114_191228 | xgboost | off | 0.913 ± 0.016 | 0.864 | 0.686 |
+| **20261114_200957** | **xgboost** | **on (30 trials, nested CV)** | **0.910 ± 0.014** | **0.859** | **0.674** |
+| Target | | | ≥ 0.90 | ≥ 0.855 | ≥ 0.66 |
+
+Both runs reach all three targets. The tuned run is the final model, reported with its honest nested-CV score (optimism = −0.001).
+
+**Features kept (8 of 36):** `age`, `education_num`, `capital_gain`, `capital_loss`, `hours_per_week`, `marital_status`, `occupation`, `relationship`.
+**No `v` column was kept**, not even with `min_votes = 1` (chosen by tuning), so none of them got a single vote. The `workclass` missingness flag was not kept either: `occupation` has the same missing rows.
+
+**Fairness (false positive rate by sex, tuned model):** women 0.02, men 0.09.
+
+### Reflection
+The hardest assumption to find was the silent one: `?` was only cleaned in COMPAS's columns, so nothing crashed, but `?` would have been treated as a real job category. The targets were reached through a clean config (the right features, with the sampling weight and the redundant column dropped) and XGBoost. Tuning did not improve the score (0.910 vs 0.913, within one standard deviation): the default hyperparameters were already good, and many different settings score almost the same, so these features seem to set the ceiling. Feature selection discarded all 25 anonymous `v` columns as noise. The model ranks people well (AUC 0.91) but is conservative: it misses about 39% of the people who earn > 50K (recall 0.61), and its false positive rate is higher for men than for women, possibly because `relationship` ("Husband"/"Wife") reveals sex indirectly.
+
 Week 8:
 Feature selection: XGBoost, tuned (nested CV, 30 trials), ROC-AUC, same 5 folds. With selection, select__min_votes (1–3) was tuned together with the model.
 
