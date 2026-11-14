@@ -10,11 +10,11 @@ model) on the development set (several metrics, and the no-model floor on the sa
 import shutil
 import tempfile
 from datetime import datetime
-
+import sys
 import optuna
 import yaml
 from sklearn.model_selection import StratifiedKFold
-
+import pandas as pd
 from src.data import load_data
 from src.preprocessing import clean_dataset, drop_duplicate_rows, split_features_target, split_dev_test
 from src.model import build_pipeline
@@ -30,7 +30,8 @@ def load_config(path: str = "config.yaml") -> dict:
 
 
 def main():
-    config = load_config()
+    config_path = sys.argv[1] if len(sys.argv) > 1 else "config.yaml"
+    config = load_config(config_path)
     run = datetime.now().strftime("%Y%m%d_%H%M%S")
     model_type = config["model"]["type"]
 
@@ -142,6 +143,16 @@ def main():
              .to_string(index=False, float_format=lambda v: f"{v:.3f}"))
     print(f"\nScoreboard (runs on the same data and metric; best first)\n{board}")
     report += f"\nScoreboard:\n{board}\n"
+    predict_path = config["data"].get("predict_path")
+    if predict_path:  # o config.yaml do COMPAS não tem isto, por isso não muda nada lá
+        df_new = clean_dataset(load_data(predict_path), config["diagnostics"])  # SEM drop_duplicate_rows
+        X_new, _, _ = split_features_target(df_new, config["data"], mnar_sources)
+        proba = pipeline.predict_proba(X_new)[:, 1]
+        preds = pd.DataFrame({"id": df_new["id"].values, "probability": proba,
+                              "prediction": (proba >= 0.5).astype(int)})
+        assert len(preds) == len(df_new), "rows out != rows in"
+        preds.to_csv(config["output"]["predictions"], index=False)
+        print(f"Predictions for {len(preds)} new rows saved to {config['output']['predictions']}")
 
     shutil.rmtree(cache_dir, ignore_errors=True)
     path = save_run(config.get("output", {}).get("results_dir", "results"), run, config, report)
