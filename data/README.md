@@ -1,6 +1,22 @@
 # Dataset -- COMPAS Recidivism (ProPublica)
 20260626       Diogo Lopes de Carvalho
 
+Week 10:
+Adult end to end: XGBoost, no tuning, ROC-AUC, same 5 folds. Both `main.py` and `predict.py` take the config as an option (`--config`, default `config.yaml`), and each dataset saves its own model (`models/model.joblib` for COMPAS, `models/model_adult.joblib` for Adult).
+
+    python main.py --config config_adult.yaml
+    python predict.py data/adult_new.csv predictions.csv --config config_adult.yaml
+
+| Run | Features (final model) | ROC-AUC |
+|---|---|---|
+| 20261114_191228 | 8 | 0.913 ± 0.016 |
+| 20261122_225125 | 7 | 0.911 ± 0.017 |
+
+Features kept: age, education_num, capital_gain, capital_loss, marital_status, occupation, relationship
+Predictions: 2,000 rows in, 2,000 rows out (`id`, `probability`, `prediction`)
+
+Both runs perform about the same: the 0.002 gap is far smaller than the variation between folds, and all targets are still met (accuracy 0.861, F1 0.679). The only difference is that feature selection dropped `hours_per_week`, so it adds little once the other features are in. The model relies on age, education, capital gains and losses, and marital and job status; none of the 25 anonymous `v` columns was kept.
+
 Week 9:
 Option A: Adult income
 

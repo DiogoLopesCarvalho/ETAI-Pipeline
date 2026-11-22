@@ -1,4 +1,8 @@
-"""Evaluation -- single train/test split, no cross-validation (yet)."""
+"""
+Evaluation on the development set: stratified k-fold cross-validation of the whole pipeline
+on several metrics, out-of-fold probabilities and reports, a fairness check and a paired
+comparison of two models. The locked test set is never used here.
+"""
 import numpy as np
 import pandas as pd
 from scipy import stats
@@ -99,18 +103,16 @@ def fairness_report(y_true, oof_proba, extras: pd.DataFrame, sensitive_attr: str
     df[sensitive_attr] = df[sensitive_attr].astype(object).fillna("unknown")
     df["y_true"] = pd.Series(y_true).values
     df["y_pred_model"] = (oof_proba >= threshold).astype(int)
-    models = [("Our model", "y_pred_model")]
-    
-    if "score_text" in df.columns:  # só existe no COMPAS
+    if "score_text" in df.columns:
         df["y_pred_compas"] = (df["score_text"] != "Low").astype(int)
-        models.append(("COMPAS's own score", "y_pred_compas"))
 
     lines = [
         f"False positive rate by {sensitive_attr} (development set, out-of-fold)",
         "(share of people who did NOT reoffend, but were predicted to)",
         "",
     ]
-    for label, col in models:
+    groups = [("Our model", "y_pred_model")] + ([("COMPAS's own score", "y_pred_compas")] if "score_text" in df.columns else [])
+    for label, col in groups:
         lines.append(f"  {label}:")
         for group, g in df.groupby(sensitive_attr):
             negatives = g[g["y_true"] == 0]

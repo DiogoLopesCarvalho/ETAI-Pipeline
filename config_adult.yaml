@@ -58,7 +58,7 @@ feature_selection:
     select__min_votes: {type: int, low: 1, high: 3}
 
 tuning:
-  enabled: true                                  
+  enabled: false                                 
   n_trials: 30
   n_splits: 5
   random_state: 42
@@ -92,3 +92,4 @@ output:
   results_dir: "results_adult"
   scoreboard: "results_adult/runs.csv"
   predictions: "predictions_adult_new.csv"
+  model_path: "models/model_adult.joblib"
