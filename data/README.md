@@ -1,6 +1,28 @@
 # Dataset -- COMPAS Recidivism (ProPublica)
 20260626       Diogo Lopes de Carvalho
 
+Week 11:
+Outliers and anomaly detection on COMPAS: XGBoost, no tuning, ROC-AUC, same 5 folds. New `anomaly` section in `config.yaml` (`method`: none | isolation_forest | lof); the detector is fitted on the training rows of each fold and appends an `anomaly_score` column before feature selection.
+
+**Guess (before running):** the anomaly score will not help much. The people who reoffend are not unusual. They are mostly young people with several priors, which is a common profile in this data. The rare rows (many priors, unusual juvenile records) are already captured by `priors_count` and `age`.
+
+| Run | Anomaly score | Features (final model) | ROC-AUC |
+|---|---|---|---|
+| 20261125_115326 | none | 2 of 10 | 0.721 ± 0.013 |
+| 20261125_115535 | isolation_forest | 2 of 11 | 0.714 ± 0.013 |
+| 20261125_115808 | lof | 2 of 11 | 0.715 ± 0.013 |
+
+Features kept (all three runs): age, priors_count. The `anomaly_score` was never kept.
+
+Reoffend rate, development set:
+
+| Method | Top 5% most unusual | Everyone else |
+|---|---|---|
+| isolation_forest | 0.58 (n = 290) | 0.44 (n = 5481) |
+| lof | 0.52 (n = 289) | 0.45 (n = 5482) |
+
+**Was the guess right?** Half right. The most unusual people do reoffend more often (0.58 and 0.52 vs 0.44–0.45), so the outliers are not random. But the score did not help the model: both methods score about 0.006 below the baseline, far less than the variation between folds, so this is a tie at best. Feature selection dropped `anomaly_score` in every run, which suggests it adds nothing once age and priors_count are in: the unusual people are most likely those with many priors, which the model already uses directly. Adding the `anomaly_score` column slightly widened the train-validation gap (+0.027 → +0.034/+0.036), and the false positive rate for African-American defendants rose slightly (0.29 → 0.30–0.31). We keep `method: none`.
+
 Week 10:
 Adult end to end: XGBoost, no tuning, ROC-AUC, same 5 folds. Both `main.py` and `predict.py` take the config as an option (`--config`, default `config.yaml`), and each dataset saves its own model (`models/model.joblib` for COMPAS, `models/model_adult.joblib` for Adult).
 
