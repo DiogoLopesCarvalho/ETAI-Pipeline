@@ -6,7 +6,7 @@ Outliers and anomaly detection on COMPAS: XGBoost, no tuning, ROC-AUC, same 5 fo
 
 **Guess (before running):** the anomaly score will not help much. The people who reoffend are not unusual. They are mostly young people with several priors, which is a common profile in this data. The rare rows (many priors, unusual juvenile records) are already captured by `priors_count` and `age`.
 
-| Run | Anomaly score | Features (final model) | ROC-AUC |
+| Run | Anomaly method | Features (final model) | ROC-AUC |
 |---|---|---|---|
 | 20261125_115326 | none | 2 of 10 | 0.721 ± 0.013 |
 | 20261125_115535 | isolation_forest | 2 of 11 | 0.714 ± 0.013 |
