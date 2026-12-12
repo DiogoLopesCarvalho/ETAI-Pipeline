@@ -1,6 +1,37 @@
 # Dataset -- COMPAS Recidivism (ProPublica)
 20260626       Diogo Lopes de Carvalho
 
+## Explainability (Week 13)
+
+**Final model:** XGBoost (config.yaml params), median imputer, no anomaly score, feature selection off (so the model sees all 10 features and SHAP can rank them), tuning off. 5-fold CV on 5,771 development rows (1,443 test rows locked away). **ROC-AUC 0.724 ± 0.017** (train-validation gap +0.034; no-model floor 0.500).
+
+### Global: the 3 most important features
+
+| Rank | Permutation importance (ROC-AUC drop) | Mean \|SHAP\| (probability) |
+|---|---|---|
+| 1 | priors_count (0.146 ± 0.016) | priors_count (0.140) |
+| 2 | age (0.046 ± 0.008) | age (0.062) |
+| 3 | age_cat (0.018 ± 0.013) | age_cat (0.055) |
+
+Both methods give the same order: priors_count, then age, then age_cat. The other seven features are far behind (permutation importance ≤ 0.003, mean |SHAP| ≤ 0.015). The two methods measure different things, and this shows in the third feature. Shuffling age_cat costs little ROC-AUC (0.018, with a std almost as large) because the model still has age, which carries the same information. SHAP still gives age_cat almost as much credit as age (0.055 vs 0.062) because the two correlated features share the effect of being young or old. So age_cat is redundant for the score rather than unused, and age as a whole matters more than either column alone suggests.
+
+### Local: two people
+
+**Person 9783: probability 0.85** (more than 4 priors, under 25)
+- **SHAP:** starting from the average probability of 0.49, priors_count adds 0.19 and being young adds another 0.15 (age_cat +0.10, age +0.04). The charge degree (+0.02) and sex (+0.01) add very little. Result: 0.85.
+- **LIME** (fidelity R² 0.68): "priors > 4" (+0.37), "age ≤ 25" (+0.14) and "age_cat = Less than 25" (+0.13) push the probability up. "No juvenile felonies" (−0.09) pushes it down.
+
+**Person 2656: probability 0.17** (0 to 2 priors, over 45)
+- **SHAP:** age lowers the probability by 0.20 (age −0.15, age_cat −0.05) and the low priors_count lowers it by another 0.11. The rest is close to zero. From 0.49 to 0.17.
+- **LIME** (fidelity R² 0.23): "0 < priors ≤ 2" (−0.17), "age > 42" (−0.14), "no juvenile felonies" (−0.12) and "age_cat = Greater than 45" (−0.07) push the probability down. Being male (+0.05) pushes it up a little.
+
+**Do they agree?** On the main story, yes. For both people the same two features decide the prediction, priors and age, and they push in the same direction: many priors and young gives a high probability, few priors and old gives a low one. They disagree on juv_fel_count. LIME gives "no juvenile felonies" a clear negative weight (−0.09 and −0.12), while SHAP gives it about 0. Each is right for its own question. SHAP compares with the average person, who also has no juvenile felonies, so having none changes nothing. LIME compares with perturbed samples that break the rule, that is, people who do have juvenile felonies. The same difference in comparison explains why LIME's weights are larger than SHAP's (priors +0.37 vs +0.19).
+
+**Is LIME's fidelity high enough?** For person 9783 (R² 0.68), the local linear model describes the pipeline reasonably well, so it is a useful second opinion. For person 2656 (R² 0.23) it is not: it explains less than a quarter of the pipeline's behaviour around him. There we rely on SHAP, which is exact for tree models (base value + contributions = the model's probability).
+
+Plots: `results/explain_20261212_182549/` (`rankings.png`, `person_<id>.png`). Full report: `results/run_20261212_182549.txt`.
+
+
 Week 11:
 Outliers and anomaly detection on COMPAS: XGBoost, no tuning, ROC-AUC, same 5 folds. New `anomaly` section in `config.yaml` (`method`: none | isolation_forest | lof); the detector is fitted on the training rows of each fold and appends an `anomaly_score` column before feature selection.
 
